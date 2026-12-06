@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "playpal-sqa-mcp": {
+      "command": "node",
+      "args": ["./services/sqa-mcp-server/src/index.js"],
+      "env": {
+        "METRICS_HUB_URL": "http://localhost:3001",
+        "BASE_URL": "http://localhost:8080",
+        "CLICKUP_PROJECT_LIST_ID": "901717564664",
+        "CLICKUP_LIST_A_ID": "1600290000006238",
+        "CLICKUP_LIST_B_ID": "1600290000006239"
+      }
+    }
+  }
+}

@@ -15,7 +15,12 @@
     "clickup:setup-lists": "node scripts/setup-clickup-lists.mjs",
     "clickup:webhook": "node scripts/register-clickup-webhook.mjs",
     "verify:metrics": "node scripts/verify-metrics-realtime.mjs",
+    "mcp:server": "node services/sqa-mcp-server/src/index.js",
+    "mcp:flow": "node scripts/run-mcp-agentic-flow.mjs",
     "qa:full": "node scripts/run-eslint-audit.mjs && npm run test:unit && node scripts/verify-scaling.mjs && npm run test:e2e"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.50.1",

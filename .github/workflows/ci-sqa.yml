@@ -91,6 +91,9 @@ jobs:
       - name: Ejecutar pruebas E2E contra el balanceador y el monitor (Playwright)
         run: npm run test:e2e
 
+      - name: Validar servidor MCP y compuertas anti-alucinaciones (6 procesos SQA)
+        run: node scripts/run-mcp-agentic-flow.mjs --ci-smoke
+
       - name: Enviar métricas de ejecución CI/CD al Monitor PostgreSQL
         run: node scripts/clickup-ci-sync.mjs --hub-only
 
