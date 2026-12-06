@@ -12,6 +12,7 @@
     "verify:scaling": "node scripts/verify-scaling.mjs",
     "clickup:sync": "node scripts/clickup-ci-sync.mjs",
     "clickup:discover": "node scripts/clickup-ci-sync.mjs --discover",
+    "clickup:setup-lists": "node scripts/setup-clickup-lists.mjs",
     "qa:full": "node scripts/run-eslint-audit.mjs && npm run test:unit && node scripts/verify-scaling.mjs && npm run test:e2e"
   },
   "devDependencies": {

@@ -23,10 +23,10 @@ function runCompose(args) {
 function getHealthyWebappCount() {
   const raw = runCompose('ps --format json playpal-webapp');
   if (!raw) return 0;
-  const rows = raw
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+  const trimmed = raw.trim();
+  const rows = trimmed.startsWith('[')
+    ? JSON.parse(trimmed)
+    : trimmed.split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line));
   return rows.filter((r) => String(r.Health || '').toLowerCase() === 'healthy').length;
 }
 
