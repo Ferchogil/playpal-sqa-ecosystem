@@ -1,0 +1,18 @@
+# Dependencias y builds
+node_modules/
+apps/*/node_modules/
+apps/*/dist/
+
+# Entorno y secretos
+.env
+.env.local
+
+# Artefactos temporales de pruebas
+playwright-report/
+test-results/
+reports/*.json
+!reports/.gitkeep
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

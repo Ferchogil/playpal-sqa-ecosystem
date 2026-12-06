@@ -1,0 +1,25 @@
+{
+  "name": "playpal-sqa-ecosystem",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ecosistema DevOps y SQA para PlayPal (Docker escalable, CI/CD, pruebas automatizadas, métricas y ClickUp)",
+  "scripts": {
+    "install:all": "npm install && npm --prefix apps/playpal-webapp install",
+    "audit:eslint": "node scripts/run-eslint-audit.mjs",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "verify:scaling": "node scripts/verify-scaling.mjs",
+    "clickup:sync": "node scripts/clickup-ci-sync.mjs",
+    "clickup:discover": "node scripts/clickup-ci-sync.mjs --discover",
+    "qa:full": "node scripts/run-eslint-audit.mjs && npm run test:unit && node scripts/verify-scaling.mjs && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.1",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^26.0.0",
+    "vitest": "^3.0.5"
+  }
+}

@@ -1,0 +1,143 @@
+name: PlayPal SQA CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  static-and-unit-qa:
+    name: Análisis Estático y Pruebas Unitarias
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            apps/playpal-webapp/package-lock.json
+
+      - name: Instalar dependencias (SQA y PlayPal Webapp)
+        run: npm run install:all
+
+      - name: Auditoría estática ESLint sobre SUT
+        run: npm run audit:eslint
+
+      - name: Pruebas unitarias Vitest + React Testing Library
+        run: npm run test:unit
+
+      - name: Compilar bundle de producción (Vite)
+        run: npm --prefix apps/playpal-webapp run build
+
+      - name: Subir reportes estáticos y unitarios
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-static-unit-reports
+          path: reports/
+
+  docker-scaling-and-e2e:
+    name: Despliegue Docker Escalable y Pruebas E2E
+    needs: static-and-unit-qa
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Descargar reportes previos
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-static-unit-reports
+          path: reports/
+
+      - name: Instalar dependencias de pruebas E2E
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Construir y levantar clúster Docker (3 réplicas + Nginx LB)
+        run: |
+          docker compose up -d --build --scale playpal-webapp=3
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/lb-health >/dev/null; then
+              echo "Balanceador Nginx saludable."
+              break
+            fi
+            sleep 2
+          done
+          docker compose ps
+
+      - name: Verificar escalabilidad horizontal (3 -> 5 réplicas) y failover
+        run: npm run verify:scaling
+
+      - name: Ejecutar pruebas E2E contra el balanceador (Playwright)
+        run: npm run test:e2e
+
+      - name: Publicar resumen en GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f reports/EVIDENCIA_TAREA1_DOCKER_CICD.md ]; then
+            cat reports/EVIDENCIA_TAREA1_DOCKER_CICD.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Subir evidencias completas SQA
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sqa-full-evidence
+          path: reports/
+
+      - name: Capturar logs y limpiar contenedores Docker
+        if: always()
+        run: |
+          docker compose logs --tail=100 || true
+          docker compose down -v || true
+
+  clickup-integration:
+    name: Sincronización de Evidencias con ClickUp
+    needs: docker-scaling-and-e2e
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Descargar evidencias completas SQA
+        uses: actions/download-artifact@v4
+        with:
+          name: sqa-full-evidence
+          path: reports/
+
+      - name: Sincronizar resultados con ClickUp API v2
+        env:
+          CLICKUP_API_TOKEN: ${{ secrets.CLICKUP_API_TOKEN }}
+          CLICKUP_TASK_ID: ${{ vars.CLICKUP_TASK_ID }}
+          CLICKUP_LIST_B_ID: ${{ vars.CLICKUP_LIST_B_ID }}
+          AUTO_CREATE_DEFECTS: ${{ vars.AUTO_CREATE_DEFECTS || 'false' }}
+        run: node scripts/clickup-ci-sync.mjs
+
+      - name: Subir evidencia de sincronización ClickUp
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clickup-sync-evidence
+          path: reports/clickup-sync-evidence.json
