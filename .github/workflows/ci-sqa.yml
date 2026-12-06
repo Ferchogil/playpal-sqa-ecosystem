@@ -69,12 +69,16 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Construir y levantar clúster Docker (3 réplicas + Nginx LB)
+      - name: Construir y levantar clúster Docker (3 réplicas + Nginx + PostgreSQL + Monitor)
+        env:
+          METRICS_DB_PORT: '5433'
+          CLICKUP_API_TOKEN: ${{ secrets.CLICKUP_API_TOKEN }}
+          CLICKUP_LIST_B_ID: ${{ vars.CLICKUP_LIST_B_ID }}
         run: |
           docker compose up -d --build --scale playpal-webapp=3
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8080/lb-health >/dev/null; then
-              echo "Balanceador Nginx saludable."
+            if curl -fsS http://localhost:8080/lb-health >/dev/null && curl -fsS http://localhost:3001/healthz >/dev/null; then
+              echo "Balanceador Nginx y Monitor SQA saludables."
               break
             fi
             sleep 2
@@ -84,8 +88,11 @@ jobs:
       - name: Verificar escalabilidad horizontal (3 -> 5 réplicas) y failover
         run: npm run verify:scaling
 
-      - name: Ejecutar pruebas E2E contra el balanceador (Playwright)
+      - name: Ejecutar pruebas E2E contra el balanceador y el monitor (Playwright)
         run: npm run test:e2e
+
+      - name: Enviar métricas de ejecución CI/CD al Monitor PostgreSQL
+        run: node scripts/clickup-ci-sync.mjs --hub-only
 
       - name: Publicar resumen en GitHub Step Summary
         if: always()

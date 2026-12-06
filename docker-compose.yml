@@ -59,6 +59,59 @@ services:
     networks:
       - playpal-sqa-net
 
+  sqa-metrics-db:
+    image: postgres:16-alpine
+    container_name: playpal-sqa-metrics-db
+    ports:
+      - "${METRICS_DB_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-bd_metricas_sqa}
+      POSTGRES_USER: ${PGUSER:-sqa_admin}
+      POSTGRES_PASSWORD: ${METRICS_DB_PASSWORD:-sqa_playpal_2026}
+    volumes:
+      - sqa_metrics_pgdata:/var/lib/postgresql/data
+      - ./infra/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-sqa_admin} -d ${PGDATABASE:-bd_metricas_sqa}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - playpal-sqa-net
+
+  sqa-metrics-hub:
+    build:
+      context: ./services/sqa-metrics-hub
+      dockerfile: Dockerfile
+    container_name: playpal-sqa-metrics-hub
+    ports:
+      - "${METRICS_HUB_PORT:-3001}:3001"
+    environment:
+      METRICS_HUB_PORT: 3001
+      PGHOST: sqa-metrics-db
+      PGPORT: 5432
+      PGDATABASE: ${PGDATABASE:-bd_metricas_sqa}
+      PGUSER: ${PGUSER:-sqa_admin}
+      PGPASSWORD: ${METRICS_DB_PASSWORD:-sqa_playpal_2026}
+      CLICKUP_API_TOKEN: ${CLICKUP_API_TOKEN:-}
+      CLICKUP_PROJECT_LIST_ID: ${CLICKUP_PROJECT_LIST_ID:-901717564664}
+      CLICKUP_LIST_A_ID: ${CLICKUP_LIST_A_ID:-1600290000006238}
+      CLICKUP_LIST_B_ID: ${CLICKUP_LIST_B_ID:-1600290000006239}
+      CLICKUP_WEBHOOK_SECRET: ${CLICKUP_WEBHOOK_SECRET:-}
+      CLICKUP_POLL_MS: ${CLICKUP_POLL_MS:-10000}
+    depends_on:
+      sqa-metrics-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - playpal-sqa-net
+
 networks:
   playpal-sqa-net:
     driver: bridge
@@ -67,3 +120,4 @@ volumes:
   sonarqube_db_data:
   sonarqube_data:
   sonarqube_logs:
+  sqa_metrics_pgdata:

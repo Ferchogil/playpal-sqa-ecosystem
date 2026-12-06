@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlayPal SQA — Monitor de Métricas en Tiempo Real</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SQA</div>
+      <div>
+        <h1>PlayPal SQA — Monitor de Métricas en Tiempo Real</h1>
+        <p class="subtitle">Equipo T6 P14 · Base de Datos Separada PostgreSQL 16 (<code>bd_metricas_sqa</code>) + ClickUp API v2 + CI/CD</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div id="liveBadge" class="live-badge connecting">
+        <span class="pulse-dot"></span>
+        <span id="liveText">Conectando SSE...</span>
+      </div>
+      <span id="lastSyncLabel" class="sync-meta">Último sync: --</span>
+      <button id="syncNowBtn" class="btn-primary">Sincronizar ClickUp Ahora</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 6 KPI Cards -->
+    <section class="kpi-grid" aria-label="Indicadores Clave SQA">
+      <article class="kpi-card" id="kpi-avance">
+        <div class="kpi-head">
+          <span>Avance vs. Plan (Iter. 2)</span>
+          <span class="pill info" id="kpi-avance-global">Global: --%</span>
+        </div>
+        <div class="kpi-value" id="kpi-avance-val">--%</div>
+        <div class="kpi-foot" id="kpi-avance-sub">-- / -- tareas completadas</div>
+      </article>
+
+      <article class="kpi-card" id="kpi-densidad">
+        <div class="kpi-head">
+          <span>Densidad de Defectos</span>
+          <span class="pill warn" id="kpi-kloc-pill">-- KLOC</span>
+        </div>
+        <div class="kpi-value" id="kpi-densidad-val">--</div>
+        <div class="kpi-foot" id="kpi-densidad-sub">defectos / KLOC (Lista B)</div>
+      </article>
+
+      <article class="kpi-card" id="kpi-mttr">
+        <div class="kpi-head">
+          <span>Defectos y MTTR</span>
+          <span class="pill ok" id="kpi-abiertos-pill">-- abiertos</span>
+        </div>
+        <div class="kpi-value" id="kpi-mttr-val">-- h</div>
+        <div class="kpi-foot" id="kpi-mttr-sub">-- cerrados · Tiempo medio resolución</div>
+      </article>
+
+      <article class="kpi-card" id="kpi-dre">
+        <div class="kpi-head">
+          <span>Eficiencia Remoción (DRE)</span>
+          <span class="pill ok">Estática / Total</span>
+        </div>
+        <div class="kpi-value" id="kpi-dre-val">--%</div>
+        <div class="kpi-foot">Defectos capturados antes de ejecución dinámica</div>
+      </article>
+
+      <article class="kpi-card" id="kpi-docker">
+        <div class="kpi-head">
+          <span>Clúster Docker &amp; P95</span>
+          <span class="pill ok">RNF 2.1.1 / 2.3.1</span>
+        </div>
+        <div class="kpi-value" id="kpi-docker-val">--%</div>
+        <div class="kpi-foot" id="kpi-docker-sub">Latencia P95: -- ms</div>
+      </article>
+
+      <article class="kpi-card" id="kpi-ia">
+        <div class="kpi-head">
+          <span>Tasa de Rechazo de IA</span>
+          <span class="pill warn" id="kpi-ia-pill">-- rechazos</span>
+        </div>
+        <div class="kpi-value" id="kpi-ia-val">--%</div>
+        <div class="kpi-foot" id="kpi-ia-sub">-- propuestas auditadas (HITL)</div>
+      </article>
+    </section>
+
+    <!-- 6 Procesos de Gestión SQA + Avance por Rol -->
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>6 Procesos de Gestión SQA (Vista en Vivo)</h2>
+          <span class="tag">v_procesos_gestion_sqa</span>
+        </div>
+        <div id="procesosGrid" class="procesos-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Avance vs. Plan por Rol (Iteración 2)</h2>
+          <span class="tag">v_avance_por_rol</span>
+        </div>
+        <div id="rolesBars" class="roles-list"></div>
+      </div>
+    </section>
+
+    <!-- Tabla Trazable de Defectos -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Trazabilidad de Defectos y Hallazgos (ClickUp Lista B ↔ Lista A)</h2>
+        <span class="tag">v_defectos_trazabilidad</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Defecto / Hallazgo</th>
+              <th>Severidad</th>
+              <th>Fase</th>
+              <th>Trazabilidad (Lista A)</th>
+              <th>Estado</th>
+              <th>Edad / Resol.</th>
+            </tr>
+          </thead>
+          <tbody id="defectsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Gobernanza IA + Bitácora Tiempo Real -->
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Auditoría de Gobernanza de IA (Tasa de Rechazo)</h2>
+          <span class="tag">v_auditoria_ia</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Proceso</th>
+                <th>Agente / Herramienta</th>
+                <th>Total</th>
+                <th>Rechazos</th>
+                <th>Tasa</th>
+              </tr>
+            </thead>
+            <tbody id="aiAuditBody"></tbody>
+          </table>
+        </div>
+        <h3 class="sub-heading">Últimas verificaciones Human-in-the-Loop</h3>
+        <ul id="aiLogsList" class="compact-list"></ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Bitácora de Eventos en Tiempo Real (Webhooks / SSE / CI-CD)</h2>
+          <span class="tag">realtime_events</span>
+        </div>
+        <ul id="eventsFeed" class="events-feed"></ul>
+        <h3 class="sub-heading">Ejecuciones Recientes del Pipeline CI/CD</h3>
+        <div id="ciRunsList" class="ci-runs"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -116,12 +116,68 @@ function buildCommentMarkdown(gitCtx, eslint, vitest, scaling, playwright) {
   return lines.join('\n');
 }
 
+function countSutLines() {
+  const srcDir = path.join(ROOT_DIR, 'apps', 'playpal-webapp', 'src');
+  if (!fs.existsSync(srcDir)) return 1188;
+  let total = 0;
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(js|jsx|css)$/i.test(entry.name)) {
+        total += fs.readFileSync(full, 'utf8').split(/\r?\n/).length;
+      }
+    }
+  };
+  walk(srcDir);
+  return total || 1188;
+}
+
+async function reportToMetricsHub(gitCtx, eslint, vitest, scaling, playwright) {
+  const hubUrl = (process.env.METRICS_HUB_URL || 'http://localhost:3001').replace(/\/$/, '');
+  const payload = {
+    runSource: gitCtx.source,
+    branch: gitCtx.branch,
+    commitSha: gitCtx.commit,
+    sutLoc: countSutLines(),
+    eslintErrors: eslint?.totalErrors ?? 0,
+    eslintWarnings: eslint?.totalWarnings ?? 0,
+    qualityGate: eslint?.qualityGateStatus || 'UNKNOWN',
+    unitTotal: vitest?.numTotalTests ?? 0,
+    unitPassed: vitest?.numPassedTests ?? 0,
+    e2eTotal: (playwright?.stats?.expected ?? 0) + (playwright?.stats?.unexpected ?? 0),
+    e2ePassed: playwright?.stats?.expected ?? 0,
+    dockerReplicasMax: scaling?.scaled5Replicas?.uniqueReplicasCount ?? 3,
+    availabilityPct: scaling?.failoverTest?.availabilityPct ?? 100,
+    p95LatencyMs: scaling?.scaled5Replicas?.p95LatencyMs ?? 0,
+    failoverPassed: (scaling?.failoverTest?.failedRequests ?? 0) === 0,
+  };
+  try {
+    const res = await fetch(`${hubUrl}/api/webhooks/ci-run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      console.log(`Métricas CI/CD enviadas a ${hubUrl}/api/webhooks/ci-run`);
+      return true;
+    }
+  } catch {
+    // No bloqueante si el monitor web no está levantado en este job
+  }
+  return false;
+}
+
 async function syncPipeline() {
+  const hubOnly = process.argv.includes('--hub-only');
   const eslint = readJsonIfExists(path.join(REPORTS_DIR, 'eslint-summary.json'));
   const vitest = readJsonIfExists(path.join(REPORTS_DIR, 'vitest-report.json'));
   const scaling = readJsonIfExists(path.join(REPORTS_DIR, 'scaling-evidence.json'));
   const playwright = readJsonIfExists(path.join(REPORTS_DIR, 'playwright-report.json'));
   const gitCtx = getGitContext();
+
+  const metricsHubNotified = await reportToMetricsHub(gitCtx, eslint, vitest, scaling, playwright);
+  if (hubOnly) return;
 
   const commentText = buildCommentMarkdown(gitCtx, eslint, vitest, scaling, playwright);
   const defectCandidate = eslint && eslint.totalErrors > 0
@@ -136,6 +192,7 @@ async function syncPipeline() {
     timestamp: new Date().toISOString(),
     mode: hasValidToken() ? 'LIVE' : 'DRY_RUN',
     gitContext: gitCtx,
+    metricsHubNotified,
     taskCommentPosted: false,
     defectCreated: false,
     commentPayload: { comment_text: commentText, notify_all: false },
