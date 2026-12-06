@@ -1,0 +1,30 @@
+flowchart TB
+    USR["Equipo SQA (5 Roles)"]
+    PBI["Power BI Desktop"]
+    GHA["GitHub Actions CI/CD\n(ci-sqa.yml)"]
+    CU["ClickUp Cloud\n(QA T6, Lista A, Lista B)"]
+
+    subgraph BOUNDARY["Ecosistema SQA PlayPal (docker-compose.yml · playpal-sqa-net)"]
+        LB["playpal-nginx-lb\nNginx 1.27 Alpine (:8080)\nDNS dinámico 127.0.0.11 + Failover"]
+        WEB["playpal-webapp (x3..x5 réplicas)\nNginx 1.27 + React 19 / Vite 6\n/healthz + X-PlayPal-Replica"]
+        HUB["sqa-metrics-hub\nNode.js 22 + Express + SSE (:3001)\nWebhooks + Delta-Sync 10s"]
+        DB[("sqa-metrics-db\nPostgreSQL 16 Alpine (:5432)\nbd_metricas_sqa: 6 tablas, 5 vistas")]
+        MCP["playpal-sqa-mcp\n@modelcontextprotocol/sdk (stdio)\n6 Tools + 3 Resources + Compuertas IA"]
+        SUITE["Suite SQA Automatizada\nESLint 9, Vitest 3, Playwright, JMeter, ZAP"]
+        SONAR["SonarQube Community\nProfile Opcional (:9000)"]
+    end
+
+    USR -->|"HTTP :8080"| LB
+    USR -->|"SSE :3001"| HUB
+    USR -->|"JSON-RPC stdio"| MCP
+    LB -->|"HTTP/1.1 :8080"| WEB
+    SUITE -->|"Pruebas E2E/Carga"| LB
+    SUITE -->|"POST /api/webhooks/ci-run"| HUB
+    GHA -->|"REST CI/CD"| HUB
+    GHA -->|"API v2"| CU
+    HUB -->|"TCP :5432"| DB
+    HUB <-->|"REST + Webhooks"| CU
+    MCP -->|"Log IA + Sync"| HUB
+    MCP -->|"Tickets aprobados"| CU
+    PBI -->|"SQL :5432"| DB
+    SONAR -.->|"Opcional"| DB

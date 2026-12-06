@@ -1,0 +1,32 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+
+title C4 Nivel 1 - Contexto del Ecosistema Integrado SQA PlayPal (Equipo T6 P14)
+
+Person(lider_general, "Líder General", "Germán Moreno · Planificación, Dirección, Monitoreo y Control del PACS")
+Person(devops, "DevOps / Líder Tecnológico", "Fernando Gil · Docker escalable, CI/CD, BD métricas, MCP y Arquitectura")
+Person(tester, "Analista y Tester", "Carlos Greham · Pruebas dinámicas (JUnit/Vitest/Playwright/JMeter/ZAP) y defectos")
+Person(metricas, "Líder de Métricas", "Leonardo Lezama · Dashboards en vivo, Power BI e interpretación estadística")
+Person(auditor, "Escriba y Auditor", "Alejandro Márquez · Auditoría normativa, PACS IEEE 730 y tasa de rechazo IA")
+
+System(sqa_eco, "Ecosistema Integrado SQA PlayPal", "Plataforma contenerizada para despliegue escalable de PlayPal, pruebas automatizadas, recolección en tiempo real (PostgreSQL + SSE) y asistencia agéntica gobernada vía MCP.")
+
+System_Ext(github, "GitHub & GitHub Actions", "Repositorio privado Ferchogil/playpal-sqa-ecosystem y pipeline CI/CD automatizado.")
+System_Ext(clickup, "ClickUp Cloud (QA T6)", "Gestión de proyectos (Lista QA T6), ítems base (Lista A) y trazabilidad de defectos (Lista B).")
+System_Ext(powerbi, "Power BI Desktop", "Consumo analítico directo vía PostgreSQL (vistas v_kpi_resumen_ejecutivo y v_avance_por_rol).")
+System_Ext(gdrive, "Google Workspace", "Repositorio documental oficial del PACS v2.0, actas y anexos (Google Drive / Docs).")
+
+Rel(lider_general, sqa_eco, "Supervisa 6 procesos SQA en vivo", "HTTPS / SSE :3001")
+Rel(devops, sqa_eco, "Opera infraestructura, CI/CD y MCP", "Docker / CLI / stdio")
+Rel(tester, sqa_eco, "Ejecuta pruebas contra cluster Nginx", "HTTP :8080 / MCP")
+Rel(metricas, powerbi, "Modela indicadores ISO 15939", "Power BI")
+Rel(auditor, sqa_eco, "Audita tasa de rechazo y alucinaciones IA", "MCP / Dashboard :3001")
+
+Rel(sqa_eco, github, "Versiona código, pruebas y evidencias", "HTTPS / Git")
+Rel(github, sqa_eco, "Ejecuta pipeline y reporta corridas", "API REST / Webhook")
+Rel(sqa_eco, clickup, "Sincroniza tareas, Lista A/B y webhooks", "ClickUp API v2")
+Rel(powerbi, sqa_eco, "Consulta vistas SQL analíticas", "PostgreSQL TCP :5432")
+Rel(auditor, gdrive, "Consolida PACS IEEE 730 y anexos", "HTTPS")
+
+@enduml

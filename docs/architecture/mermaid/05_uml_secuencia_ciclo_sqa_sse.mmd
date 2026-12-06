@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    actor Agent as Agente IA / Tester (HITL)
+    participant MCP as Servidor MCP (playpal-sqa-mcp)
+    participant Gate as Compuerta IA (quality-gates.js)
+    participant ClickUp as ClickUp API v2 (Lista B)
+    participant Hub as sqa-metrics-hub (:3001)
+    participant DB as PostgreSQL (bd_metricas_sqa)
+    actor Monitor as Monitor Web / Power BI (SSE)
+
+    Monitor->>Hub: GET /api/stream (EventSource)
+    Hub-->>Monitor: event: snapshot (KPIs iniciales)
+
+    Agent->>MCP: readResource("sqa://playpal/sut-manifest")
+    MCP-->>Agent: 21 archivos reales y 1,346 LOC
+
+    Agent->>MCP: callTool("sqa_control_report_defect", propuesta)
+    MCP->>Gate: validateDefectProposal(WEBAPP_ROOT, propuesta)
+
+    alt Propuesta con Alucinación o Regla Inválida
+        Gate-->>MCP: { valid: false, verdict: "RECHAZADA_ALUCINACION" }
+        MCP->>Hub: POST /api/ai-governance/log (is_rejected = true)
+        Hub->>DB: INSERT ai_governance_logs + realtime_events
+        DB-->>Hub: Recalcula tasa_rechazo_ia_pct
+        Hub-->>Monitor: SSE event: metrics_update
+        MCP-->>Agent: { accepted: false, blockedClickUpCreation: true }
+    else Propuesta Verificada contra SUT y Lista A
+        Gate-->>MCP: { valid: true, verdict: "ACEPTADA" }
+        MCP->>Hub: POST /api/ai-governance/log (ACEPTADA)
+        Hub->>DB: INSERT ai_governance_logs
+        MCP->>ClickUp: POST /list/1600290000006239/task ([DEF-NAV-01])
+        ClickUp-->>MCP: 200 OK (ticket creado)
+        MCP->>Hub: POST /api/webhooks/clickup
+        Hub->>DB: UPSERT sqa_defects + realtime_events
+        DB-->>Hub: Recalcula densidad, DRE, MTTR y 6 procesos
+        Hub-->>Monitor: SSE event: metrics_update (~1.1s)
+        MCP-->>Agent: { accepted: true, clickupResult: "CREATED" }
+    end

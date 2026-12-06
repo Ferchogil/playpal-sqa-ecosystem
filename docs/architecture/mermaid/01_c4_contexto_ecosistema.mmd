@@ -1,0 +1,26 @@
+flowchart LR
+    subgraph Equipo["Equipo SQA T6 P14 (5 Roles)"]
+        LG["Líder General\n(Germán Moreno)"]
+        DEV["DevOps\n(Fernando Gil)"]
+        TST["Analista y Tester\n(Carlos Greham)"]
+        MET["Líder de Métricas\n(Leonardo Lezama)"]
+        AUD["Escriba y Auditor\n(Alejandro Márquez)"]
+    end
+
+    ECO["Ecosistema Integrado SQA PlayPal\n(Docker Escalable + Monitor SSE + MCP Gobernado)"]
+
+    GH["GitHub & GitHub Actions\n(Ferchogil/playpal-sqa-ecosystem)"]
+    CU["ClickUp Cloud\n(QA T6 · Lista A · Lista B)"]
+    PBI["Power BI Desktop\n(Vistas SQL ISO 15939)"]
+    GD["Google Workspace\n(PACS IEEE 730 y Anexos)"]
+
+    LG -->|"Supervisa 6 procesos (:3001)"| ECO
+    DEV -->|"Opera Docker, CI/CD y MCP"| ECO
+    TST -->|"Pruebas dinámicas (:8080 / MCP)"| ECO
+    MET -->|"Analiza KPIs"| PBI
+    AUD -->|"Audita tasa rechazo IA"| ECO
+
+    ECO <-->|"Git / Webhooks CI"| GH
+    ECO <-->|"API REST v2 / Webhooks"| CU
+    PBI -->|"SQL TCP :5432"| ECO
+    AUD -->|"Consolida evidencias"| GD

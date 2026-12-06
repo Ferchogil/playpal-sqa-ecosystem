@@ -17,6 +17,7 @@
     "verify:metrics": "node scripts/verify-metrics-realtime.mjs",
     "mcp:server": "node services/sqa-mcp-server/src/index.js",
     "mcp:flow": "node scripts/run-mcp-agentic-flow.mjs",
+    "arch:render": "node scripts/render-architecture-diagrams.mjs",
     "qa:full": "node scripts/run-eslint-audit.mjs && npm run test:unit && node scripts/verify-scaling.mjs && npm run test:e2e"
   },
   "dependencies": {

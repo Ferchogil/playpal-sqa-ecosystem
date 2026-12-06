@@ -1,0 +1,28 @@
+flowchart TB
+    subgraph LOCAL["Estación Local DevOps / Tester (Windows 11 + WSL 2 + Docker v29)"]
+        subgraph NET["Red Bridge Docker: playpal-sqa-net"]
+            LB["Contenedor: playpal-nginx-lb\nnginx:1.27-alpine (:8080)"]
+            REP["Contenedores: playpal-webapp [1..N]\nReact 19 + Vite 6 (:8080 int)"]
+            PG[("Contenedor: playpal-sqa-metrics-db\npostgres:16-alpine (:5432)")]
+            HUB["Contenedor: playpal-sqa-metrics-hub\nNode.js 22 + SSE (:3001)"]
+            SNR["Perfil Opcional: sonarqube (:9000)"]
+        end
+        HOST["Host Node.js v24\nplaypal-sqa-mcp + ESLint/Vitest/Playwright"]
+        CLI["Clientes\nNavegador SSE (:3001) + Power BI (:5432)"]
+    end
+
+    subgraph GH["GitHub Cloud (Runner ubuntu-latest)"]
+        WF["Workflow ci-sqa.yml\nJob 1: static-and-unit-qa\nJob 2: docker-scaling-and-e2e + MCP\nJob 3: clickup-integration"]
+    end
+
+    CU["ClickUp Cloud (SaaS)\nEspacio QA T6 · Lista A · Lista B"]
+
+    LB --> REP
+    HUB --> PG
+    CLI --> HUB
+    CLI --> PG
+    HOST --> LB
+    HOST --> HUB
+    HUB --> CU
+    WF --> CU
+    LOCAL -->|"git push"| GH

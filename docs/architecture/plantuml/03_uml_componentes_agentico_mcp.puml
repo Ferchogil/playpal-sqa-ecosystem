@@ -1,0 +1,58 @@
+@startuml
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam roundcorner 8
+left to right direction
+
+title UML 2.5 - Diagrama de Componentes: Arquitectura Agéntica MCP sobre los 6 Procesos SQA
+
+package "Asistencia Agéntica a los 6 Procesos de Gestión SQA" {
+  component "1. Planificación\n(Líder General / Tester)" <<process>> as P1
+  component "2. Dirección\n(Líder General)" <<process>> as P2
+  component "3. Ejecución\n(Todos los Roles)" <<process>> as P3
+  component "4. Monitoreo\n(Líder General / Métricas)" <<process>> as P4
+  component "5. Control\n(Líder General / Tester)" <<process>> as P5
+  component "6. Evaluación\n(Escriba / Auditor)" <<process>> as P6
+}
+
+package "Cliente / Orquestador Agéntico" {
+  component "Agentes IA / IDE\n(mcp_config.json)" <<agent>> as AgentClient
+  component "Supervisión Humana\n(Human-in-the-Loop)" <<control>> as HITL
+}
+
+package "Servidor MCP Gobernado (services/sqa-mcp-server)" {
+  component "playpal-sqa-mcp\n(@modelcontextprotocol/sdk · stdio)" <<mcp-server>> as MCP
+  component "6 Herramientas MCP\n(sqa_plan.. / sqa_direct.. / sqa_execute..\nsqa_monitor.. / sqa_control.. / sqa_evaluate..)" <<interface>> as Tools
+  component "3 Recursos de Anclaje\n(sut-manifest, metrics-live,\ngovernance-policy)" <<resource>> as Resources
+  component "Compuerta Determinista Anti-Alucinaciones\n(quality-gates.js)" <<quality-gate>> as Gate
+}
+
+package "Ecosistema Objetivo y Persistencia" {
+  component "SUT PlayPal\n(apps/playpal-webapp/src)" <<sut>> as SUT
+  component "ClickUp API v2\n(QA T6 · Lista A · Lista B)" <<external>> as ClickUp
+  component "sqa-metrics-hub\n(Express + SSE :3001)" <<service>> as Hub
+  database "bd_metricas_sqa\n(PostgreSQL 16 · ai_governance_logs\n& v_auditoria_ia)" <<database>> as DB
+}
+
+P1 --> AgentClient : Diseño casuística ISO 29119
+P2 --> AgentClient : Balance carga por rol
+P3 --> AgentClient : Sonda suite y clúster
+P4 --> AgentClient : KPIs y umbrales SMART
+P5 --> AgentClient : Registro trazable defectos
+P6 --> AgentClient : Tasa de rechazo IA
+
+AgentClient --> MCP : JSON-RPC 2.0 (stdio)
+HITL ..> AgentClient : Valida y aprueba salidas
+
+MCP *-- Tools
+MCP *-- Resources
+Tools --> Gate : Valida propuestas (Planificación / Control)
+Resources --> SUT : Lee archivos y líneas reales
+Gate --> SUT : Verifica existencia física y rango de líneas
+
+Tools --> Hub : POST /api/ai-governance/log\nPOST /api/webhooks/ci-run\nPOST /api/sync/clickup
+Gate --> ClickUp : Solo si verdict == ACEPTADA\n(crea ticket en Lista B)
+Hub --> DB : Persiste eventos y recalcula vistas
+DB --> P6 : Tasa rechazo IA (%) y auditoría
+
+@enduml

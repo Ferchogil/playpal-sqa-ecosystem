@@ -1,0 +1,43 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+
+title C4 Nivel 2 - Contenedores del Ecosistema SQA PlayPal (Despliegue Real)
+
+Person(equipo, "Equipo SQA (5 Roles)", "Planificación, Ejecución, Dirección, Monitoreo, Control y Evaluación")
+Person(metricas, "Líder de Métricas", "Consulta analítica externa en tiempo real")
+
+System_Ext(github_ci, "GitHub Actions CI/CD", "Runner ubuntu-latest (.github/workflows/ci-sqa.yml)")
+System_Ext(clickup, "ClickUp Cloud (QA T6)", "Lista QA T6, Lista A (8 ítems) y Lista B (defectos)")
+System_Ext(powerbi, "Power BI Desktop", "Tableros analíticos externos sin hojas de cálculo")
+
+System_Boundary(sqa_eco, "Ecosistema SQA PlayPal (docker-compose.yml · red bridge playpal-sqa-net)") {
+    Container(nginx_lb, "playpal-nginx-lb", "Nginx 1.27 Alpine (:8080)", "Balanceador inverso con DNS dinámico (127.0.0.11), failover proxy_next_upstream, /lb-health y /lb-status.")
+    Container(webapp_replicas, "playpal-webapp (x3..x5 réplicas)", "Nginx 1.27 + React 19 / Vite 6", "SUT contenedorizado (build multi-stage sin alterar código auditado); expone /healthz y cabecera X-PlayPal-Replica.")
+    Container(metrics_hub, "sqa-metrics-hub", "Node.js 22 + Express + SSE (:3001)", "Receptor Webhooks ClickUp/CI-CD, Delta-Sync 10s, API Gobernanza IA y Monitor Web en Vivo (SSE).")
+    ContainerDb(metrics_db, "sqa-metrics-db", "PostgreSQL 16 Alpine (:5432)", "Base de datos separada bd_metricas_sqa: 6 tablas transaccionales y 5 vistas analíticas ISO 15939.")
+    Container(mcp_server, "playpal-sqa-mcp", "Node.js + @modelcontextprotocol/sdk (stdio)", "Servidor MCP con 6 herramientas (6 procesos SQA), 3 recursos, 3 prompts y compuertas anti-alucinación.")
+    Container(qa_suite, "Suite Automatizada SQA", "ESLint 9, Vitest 3, Playwright, JMeter, OWASP ZAP", "Auditoría estática, pruebas unitarias (9/9), escalado/failover, E2E y seguridad.")
+    Container(sonarqube, "SonarQube Community", "Docker Profile Opcional (:9000)", "Análisis estático profundo ISO/IEC 25010 respaldado por PostgreSQL.")
+}
+
+Rel(equipo, nginx_lb, "Accede al SUT balanceado y pruebas", "HTTP :8080")
+Rel(equipo, metrics_hub, "Visualiza KPIs y eventos en vivo", "HTTP / SSE :3001")
+Rel(equipo, mcp_server, "Asistencia agéntica gobernada", "JSON-RPC 2.0 / stdio")
+
+Rel(nginx_lb, webapp_replicas, "Balancea tráfico y failover", "HTTP/1.1 :8080 interno")
+Rel(qa_suite, nginx_lb, "Ejecuta pruebas E2E, carga y DAST", "HTTP :8080")
+Rel(qa_suite, metrics_hub, "Reporta resultados CI/CD y ESLint", "POST /api/webhooks/ci-run")
+Rel(github_ci, clickup, "Publica resumen y tickets [CI-ESLint]", "HTTPS ClickUp API v2")
+Rel(github_ci, metrics_hub, "Notifica corridas de pipeline", "HTTPS / REST")
+
+Rel(metrics_hub, metrics_db, "Persiste métricas y lee 5 vistas", "TCP :5432 (pg Pool)")
+Rel(metrics_hub, clickup, "Delta-Sync 10s y Webhooks", "HTTPS ClickUp API v2")
+Rel(powerbi, metrics_db, "Consulta vistas SQL analíticas", "TCP :5432 (DirectQuery/Import)")
+
+Rel(mcp_server, metrics_hub, "Registra veredictos IA y lee métricas", "HTTP :3001")
+Rel(mcp_server, clickup, "Crea tickets aprobados en Lista B", "HTTPS ClickUp API v2")
+Rel(metricas, powerbi, "Construye reportes ejecutivos", "SQL")
+Rel(sonarqube, metrics_db, "Opcional: métricas estáticas", "Profile sonarqube")
+
+@enduml

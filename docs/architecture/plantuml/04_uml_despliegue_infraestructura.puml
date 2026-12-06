@@ -1,0 +1,59 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 8
+
+title UML 2.5 - Diagrama de Despliegue: Infraestructura Docker Escalable, CI/CD y ClickUp
+
+node "Estación Local DevOps / Tester\n(Windows 11 + WSL 2 + Docker Engine v29)" as LocalHost {
+  node "Red Docker Bridge: playpal-sqa-net" as DockerNet {
+    node "Contenedor: playpal-nginx-lb\n(nginx:1.27-alpine · :8080->80)" as LB {
+      artifact "nginx.conf\n(resolver 127.0.0.11 valid=2s,\nproxy_next_upstream)"
+    }
+    node "Contenedores Escalables: playpal-webapp [1..N]\n(node:22-alpine build -> nginx:1.27-alpine :8080)" as Replicas {
+      artifact "dist/ (React 19 + Vite 6)"
+      artifact "default.conf (/healthz + X-PlayPal-Replica)"
+    }
+    node "Contenedor: playpal-sqa-metrics-db\n(postgres:16-alpine · :5432->5432)" as PG {
+      database "bd_metricas_sqa\n(6 tablas, 5 vistas SQL)"
+    }
+    node "Contenedor: playpal-sqa-metrics-hub\n(Node.js 22 · :3001->3001)" as Hub {
+      artifact "server.js + public/ (SSE)"
+    }
+    node "Perfil Opcional: sonarqube + sonarqube-db\n(:9000->9000)" as Sonar
+  }
+
+  node "Runtime Host Node.js v24" as HostRuntime {
+    artifact "playpal-sqa-mcp (stdio)"
+    artifact "Suite Local (ESLint, Vitest, Playwright)"
+  }
+
+  node "Clientes de Monitoreo" as Clients {
+    artifact "Navegador Web (SSE :3001)"
+    artifact "Power BI Desktop (PostgreSQL :5432)"
+  }
+}
+
+node "GitHub Cloud\n(Runner: ubuntu-latest)" as GH {
+  artifact "Repo Privado: Ferchogil/playpal-sqa-ecosystem"
+  node "Workflow: .github/workflows/ci-sqa.yml" as WF {
+    artifact "Job 1: static-and-unit-qa\n(ESLint + Vitest + Vite build)"
+    artifact "Job 2: docker-scaling-and-e2e\n(Compose 3->5 + Failover + Playwright + MCP Smoke)"
+    artifact "Job 3: clickup-integration\n(Sync API v2 + Lista B)"
+  }
+}
+
+cloud "ClickUp Cloud (SaaS)" as ClickUp {
+  database "Espacio del equipo [ES] / Proyectos\n- QA T6 (901717564664)\n- Lista A (1600290000006238)\n- Lista B (1600290000006239)"
+}
+
+LB --> Replicas : HTTP :8080 (round-robin + failover)
+Hub --> PG : TCP :5432 (pg Pool)
+Clients --> Hub : SSE :3001
+Clients --> PG : SQL :5432
+HostRuntime --> LB : HTTP :8080
+HostRuntime --> Hub : REST :3001
+Hub --> ClickUp : HTTPS REST + Webhooks
+WF --> ClickUp : HTTPS API v2 (CLICKUP_API_TOKEN)
+LocalHost --> GH : git push (HTTPS / OpenSSL)
+
+@enduml

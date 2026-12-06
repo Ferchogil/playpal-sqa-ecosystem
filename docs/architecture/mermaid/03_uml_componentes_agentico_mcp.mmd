@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph PROC["6 Procesos de Gestión SQA"]
+        P1["1. Planificación"]
+        P2["2. Dirección"]
+        P3["3. Ejecución"]
+        P4["4. Monitoreo"]
+        P5["5. Control"]
+        P6["6. Evaluación"]
+    end
+
+    AG["Agente IA / IDE\n(mcp_config.json)"]
+    HITL["Supervisión Humana\n(Human-in-the-Loop)"]
+
+    subgraph MCPSRV["Servidor MCP Gobernado (playpal-sqa-mcp)"]
+        TOOLS["6 Herramientas MCP\nsqa_plan / sqa_direct / sqa_execute\nsqa_monitor / sqa_control / sqa_evaluate"]
+        RES["3 Recursos de Anclaje\nsut-manifest / metrics-live / governance-policy"]
+        GATE["Compuerta Determinista\nquality-gates.js"]
+    end
+
+    SUT["SUT PlayPal\n(apps/playpal-webapp/src)"]
+    CU["ClickUp API v2\n(Lista B)"]
+    HUB["sqa-metrics-hub (:3001)"]
+    DB[("PostgreSQL bd_metricas_sqa\nai_governance_logs")]
+
+    P1 & P2 & P3 & P4 & P5 & P6 --> AG
+    HITL -.->|"Valida salidas"| AG
+    AG -->|"JSON-RPC 2.0"| TOOLS
+    TOOLS --> GATE
+    RES -->|"Lee archivos reales"| SUT
+    GATE -->|"Verifica archivo y línea"| SUT
+    GATE -->|"Solo si ACEPTADA"| CU
+    TOOLS -->|"Veredictos IA / KPIs"| HUB
+    HUB --> DB
+    DB -->|"Tasa rechazo IA (%)"| P6
