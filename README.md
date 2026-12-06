@@ -58,3 +58,14 @@ npm run test:e2e
    ```bash
    npm run clickup:sync
    ```
+
+## Índice Maestro de Entregables (5 Tareas DevOps — Equipo T6 P14)
+
+| Tarea | Entregable Principal | Ruta / Acceso |
+| :--- | :--- | :--- |
+| **1. Docker Escalable & CI/CD** | `Dockerfile`, `docker-compose.yml`, Nginx LB y GitHub Actions | [`.github/workflows/ci-sqa.yml`](.github/workflows/ci-sqa.yml) · [`reports/EVIDENCIA_TAREA1_DOCKER_CICD.md`](reports/EVIDENCIA_TAREA1_DOCKER_CICD.md) |
+| **2. Métricas Automatizadas** | BD PostgreSQL (`bd_metricas_sqa`), webhooks ClickUp y Monitor SSE (`:3001`) | [`infra/db/init/01_schema_metricas_sqa.sql`](infra/db/init/01_schema_metricas_sqa.sql) · [`reports/EVIDENCIA_TAREA2_METRICAS_TIEMPO_REAL.md`](reports/EVIDENCIA_TAREA2_METRICAS_TIEMPO_REAL.md) |
+| **3. Integración Agéntica MCP** | Servidor MCP oficial (6 procesos SQA) + compuertas anti-alucinación | [`mcp_config.json`](mcp_config.json) · [`services/sqa-mcp-server/src/index.js`](services/sqa-mcp-server/src/index.js) · [`reports/EVIDENCIA_TAREA3_MCP_AGENTICO.md`](reports/EVIDENCIA_TAREA3_MCP_AGENTICO.md) |
+| **4. Arquitectura UML y C4** | 5 diagramas UML 2.5 / C4 (PlantUML, Mermaid, PNG/SVG) bajo ISO 42010 | [`docs/architecture/ARQUITECTURA_ECOSISTEMA_UML_C4.md`](docs/architecture/ARQUITECTURA_ECOSISTEMA_UML_C4.md) · [`docs/architecture/rendered/`](docs/architecture/rendered/) |
+| **5. Autoevaluación ISO 25010 + IA** | Resumen PACS + Matriz operacionalizada Anexo + recolección empírica | [`docs/self-evaluation/RESUMEN_AUTOEVALUACION_PACS.md`](docs/self-evaluation/RESUMEN_AUTOEVALUACION_PACS.md) · [`docs/self-evaluation/ANEXO_MATRIZ_COMPLETA_ISO25010_IA.md`](docs/self-evaluation/ANEXO_MATRIZ_COMPLETA_ISO25010_IA.md) |
+
