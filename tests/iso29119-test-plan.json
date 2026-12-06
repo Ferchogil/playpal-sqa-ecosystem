@@ -1,0 +1,243 @@
+{
+  "tool": "sqa_plan_test_cases_29119",
+  "project": "PlayPal SQA Ecosystem",
+  "standard": "ISO/IEC/IEEE 29119-3",
+  "quality_model": "ISO/IEC 25010",
+  "architectural_constraints": {
+    "target_url": "http://localhost:8080",
+    "frontend_only_repo": true,
+    "frontend_loc": 1346,
+    "missing_components_defect": "[DEF-ARQ-01] Backend Spring Boot y base de datos MongoDB no entregados en el repositorio auditado",
+    "active_restrictions": [
+      "REST-01: Solo 5 deportes permitidos (fútbol, tenis, pádel, basquetbol, voleibol)",
+      "REST-02: Sucursales verificables con documento válido de empresa",
+      "REST-03: Gestión de compañía desde una única cuenta",
+      "REST-04: Requiere conexión a internet estable",
+      "REST-05: Localización limitada a región amplia (sin coordenadas GPS exactas)",
+      "REST-06: Único método de pago permitido: Efectivo (sin pasarela de tarjetas)"
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "CP-UNI-01",
+      "level": "Unitaria",
+      "approach": ["Caja Blanca", "Caja Negra"],
+      "technique_iso29119": "Partición de Equivalencia y Cobertura de Sentencias",
+      "traceability": ["HU-01", "HU-02"],
+      "iso25010_attribute": "Adecuación Funcional / Confidencialidad",
+      "title": "Validación de reglas de formulario de registro y perfil",
+      "preconditions": "Suite npm run test:unit ejecutándose en entorno Node.js.",
+      "steps": [
+        "Inyectar correos con formato inválido y campos obligatorios vacíos en las funciones de validación (utils.js).",
+        "Probar selección exclusiva de tipo de perfil (usuario vs. proveedor).",
+        "Verificar que los datos de perfil consultados no incluyan metadatos internos del sistema."
+      ],
+      "expected_result": "El validador rechaza entradas malformadas antes de invocar la API y acepta únicamente combinaciones válidas."
+    },
+    {
+      "id": "CP-UNI-02",
+      "level": "Unitaria",
+      "approach": ["Caja Negra"],
+      "technique_iso29119": "Partición de Equivalencia",
+      "traceability": ["HU-03", "AS-05", "REST-02"],
+      "iso25010_attribute": "Adecuación Funcional / Mantenibilidad",
+      "title": "Validación de campos obligatorios de Sede y documento empresarial",
+      "preconditions": "Entorno Node.js con pruebas unitarias activas.",
+      "steps": [
+        "Ejecutar validación de alta de sede omitiendo nombre o ubicación.",
+        "Ejecutar validación omitiendo el documento verificable de empresa exigido por REST-02."
+      ],
+      "expected_result": "Retorna error de validación y bloquea el envío del payload."
+    },
+    {
+      "id": "CP-UNI-03",
+      "level": "Unitaria",
+      "approach": ["Caja Negra"],
+      "technique_iso29119": "Análisis de Valores Límite (AVL)",
+      "traceability": ["HU-05"],
+      "iso25010_attribute": "Usabilidad / Fiabilidad",
+      "title": "Regla de antelación mínima de 12 horas y estado de veto en Reserva",
+      "preconditions": "Función de validación de reservas disponible en entorno unitario.",
+      "steps": [
+        "Evaluar creación de reserva con antelación de 11h 59m (límite inferior inválido).",
+        "Evaluar creación de reserva con antelación exacta de 12h 00m (límite válido).",
+        "Evaluar intento de reserva con bandera de usuario vetado en la sede activa."
+      ],
+      "expected_result": "Rechaza reservas con menos de 12h o usuario vetado con mensaje explícito; permite reservas >= 12h."
+    },
+    {
+      "id": "CP-UNI-04",
+      "level": "Unitaria",
+      "approach": ["Caja Negra", "Caja Blanca"],
+      "technique_iso29119": "Análisis de Valores Límite y Tablas de Decisión",
+      "traceability": ["HU-07", "HU-08", "REST-01"],
+      "iso25010_attribute": "Completitud Funcional / Usabilidad",
+      "title": "Validación de horarios operativos y atributos completos de Cancha",
+      "preconditions": "Módulos de validación y courtAPI.js cargados en test unitario.",
+      "steps": [
+        "Probar hora de cierre menor o igual a hora de apertura en creación de cancha.",
+        "Probar registro de deporte no contemplado en REST-01 (ej. natación o béisbol).",
+        "Verificar estructura completa de atributos en el objeto de detalle de cancha."
+      ],
+      "expected_result": "Bloquea rangos horarios inválidos o deportes no permitidos y exige los campos completos de la cancha."
+    },
+    {
+      "id": "CP-UNI-05",
+      "level": "Unitaria (Análisis Estático)",
+      "approach": ["Caja Blanca"],
+      "technique_iso29119": "Análisis Estático de Código",
+      "traceability": ["AS-01", "AS-06", "[CI-ESLint]", "[DEF-UI-01]"],
+      "iso25010_attribute": "Mantenibilidad (Analizabilidad y Modificabilidad)",
+      "title": "Auditoría estática de calidad de código en componentes React",
+      "preconditions": "Repositorio playpal-sqa-ecosystem instalado con dependencias npm.",
+      "steps": [
+        "Ejecutar npm run audit:eslint sobre los 1,346 LOC de PlayPal-Webapp-main."
+      ],
+      "expected_result": "Identifica y reporta variables no usadas, imports rotos o errores de sintaxis JSX sin falsos positivos."
+    },
+    {
+      "id": "CP-INT-01",
+      "level": "Integración",
+      "approach": ["Caja Gris"],
+      "technique_iso29119": "Pruebas basadas en Interfaz / Contrato",
+      "traceability": ["HU-01", "[DEF-ARQ-01]"],
+      "iso25010_attribute": "Fiabilidad (Tolerancia a Fallos)",
+      "title": "Contrato de comunicación Frontend <-> API REST y detección de ausencia de Backend",
+      "preconditions": "Contenedores Docker levantados en http://localhost:8080.",
+      "steps": [
+        "Enviar petición POST de registro desde la interfaz desplegada hacia el endpoint configurado inspeccionando userAPI.js y el tráfico HTTP.",
+        "Verificar manejo de error ante la ausencia del backend Spring Boot/MongoDB ([DEF-ARQ-01])."
+      ],
+      "expected_result": "El cliente construye el JSON esperado por el contrato DAS y captura el fallo de red/404 sin romper el renderizado de React."
+    },
+    {
+      "id": "CP-INT-02",
+      "level": "Integración",
+      "approach": ["Caja Gris"],
+      "technique_iso29119": "Integración Top-Down con Stubs/Mocks",
+      "traceability": ["HU-03", "HU-07", "AS-05"],
+      "iso25010_attribute": "Adecuación Funcional / Mantenibilidad",
+      "title": "Integración de módulos de Sede y Cancha por rol de Proveedor",
+      "preconditions": "Entorno de pruebas con mocks de API habilitados.",
+      "steps": [
+        "Simular respuesta autenticada de rol proveedor en branchAPI.js.",
+        "Encadenar la creación de una sede con el alta de una cancha asociada en courtAPI.js."
+      ],
+      "expected_result": "El identificador de la sede se propaga correctamente al formulario y servicio de creación de cancha."
+    },
+    {
+      "id": "CP-INT-03",
+      "level": "Integración",
+      "approach": ["Caja Gris"],
+      "technique_iso29119": "Prueba de Transición de Estados de Sesión",
+      "traceability": ["RNF-04", "AS-04", "[DEF-NAV-01]"],
+      "iso25010_attribute": "Seguridad (Autenticación y Control de Acceso)",
+      "title": "Guardia de navegación y propagación de token de autenticación",
+      "preconditions": "Aplicación desplegada en http://localhost:8080 sin sesión activa.",
+      "steps": [
+        "Navegar directamente por URL a rutas privadas (/provider/..., /reservations) sin token en almacenamiento local.",
+        "Repetir la navegación inyectando un token JWT expirado o malformado."
+      ],
+      "expected_result": "El enrutador bloquea el acceso no autorizado y redirige a Login (evidenciando [DEF-NAV-01] si permite renderizar la vista)."
+    },
+    {
+      "id": "CP-SIS-01",
+      "level": "Sistema",
+      "approach": ["Caja Negra"],
+      "technique_iso29119": "Pruebas basadas en Casos de Uso / Escenarios",
+      "traceability": ["HU-01", "HU-02", "[DEF-UI-01]", "[DEF-UI-02]"],
+      "iso25010_attribute": "Usabilidad / Funcionalidad",
+      "title": "Flujo E2E de registro y consulta de perfil de usuario",
+      "preconditions": "Stack Docker activo en http://localhost:8080; Playwright listo (npm run test:e2e).",
+      "steps": [
+        "Ejecutar recorrido automatizado de carga inicial, acceso a Login/Register y navegación hacia ViewProfile."
+      ],
+      "expected_result": "Las vistas renderizan sin pantallas en blanco ni errores de consola no capturados."
+    },
+    {
+      "id": "CP-SIS-02",
+      "level": "Sistema",
+      "approach": ["Caja Negra"],
+      "technique_iso29119": "Pruebas basadas en Escenarios de Usuario",
+      "traceability": ["HU-03", "HU-04"],
+      "iso25010_attribute": "Usabilidad / Funcionalidad",
+      "title": "Flujo E2E de gestión y visualización de sedes (Proveedor)",
+      "preconditions": "Stack Docker activo en http://localhost:8080; Playwright listo.",
+      "steps": [
+        "Navegar por RegisterBranchProvider y ViewBranchesProvider verificando renderizado de controles y formularios."
+      ],
+      "expected_result": "Interfaz funcional y consistente con prototipos sin fallos de enrutamiento en cliente."
+    },
+    {
+      "id": "CP-SIS-03",
+      "level": "Sistema",
+      "approach": ["Caja Negra"],
+      "technique_iso29119": "Pruebas basadas en Escenarios de Usuario",
+      "traceability": ["HU-05", "HU-06", "AS-07"],
+      "iso25010_attribute": "Usabilidad / Fiabilidad",
+      "title": "Flujo E2E de creación y consulta de reservas (Activas / No Activas)",
+      "preconditions": "Stack Docker activo en http://localhost:8080; Playwright listo.",
+      "steps": [
+        "Recorrer CourtReservationScreen, ViewReservationUser y ViewReservation verificando separación de reservas activas/no activas y alertas visuales."
+      ],
+      "expected_result": "Se muestran las secciones ACTIVAS y NO ACTIVAS sin errores críticos de interfaz."
+    },
+    {
+      "id": "CP-SIS-04",
+      "level": "Sistema",
+      "approach": ["Caja Negra"],
+      "technique_iso29119": "Pruebas basadas en Escenarios de Usuario",
+      "traceability": ["HU-07", "HU-08"],
+      "iso25010_attribute": "Completitud Funcional / Usabilidad",
+      "title": "Flujo E2E de exploración y detalle de canchas",
+      "preconditions": "Stack Docker activo en http://localhost:8080; Playwright listo.",
+      "steps": [
+        "Navegar por Browse, ViewCourt, ViewCourtsBranchProvider y CreateCourt comprobando despliegue de información de cancha."
+      ],
+      "expected_result": "Todas las vistas de catálogo y detalle de cancha cargan correctamente en el navegador."
+    },
+    {
+      "id": "CP-SIS-05",
+      "level": "Sistema",
+      "approach": ["Caja Gris"],
+      "technique_iso29119": "Prueba de Escalabilidad y Elasticidad Horizontal",
+      "traceability": ["RNF-01", "RNF-03"],
+      "iso25010_attribute": "Flexibilidad (Escalabilidad Horizontal) / Disponibilidad",
+      "title": "Balanceo de carga y Escalabilidad Horizontal en vivo (3 a 5 réplicas)",
+      "preconditions": "Docker Compose levantado con --scale playpal-webapp=3 y Nginx en puerto 8080.",
+      "steps": [
+        "Ejecutar npm run verify:scaling lanzando ráfagas HTTP a http://localhost:8080 y verificar distribución round-robin.",
+        "Escalar en caliente con docker compose up -d --scale playpal-webapp=5 --no-recreate bajo tráfico continuo."
+      ],
+      "expected_result": "Nginx distribuye el tráfico entre las 3 y luego las 5 réplicas con 0% de pérdida de paquetes o errores HTTP 502/504."
+    },
+    {
+      "id": "CP-SIS-06",
+      "level": "Sistema",
+      "approach": ["Caja Negra"],
+      "technique_iso29119": "Prueba de Carga y Rendimiento",
+      "traceability": ["RNF-01", "AS-02"],
+      "iso25010_attribute": "Eficiencia de Desempeño (Comportamiento Temporal)",
+      "title": "Prueba de Rendimiento y Latencia P95 bajo concurrencia",
+      "preconditions": "Contenedores activos en http://localhost:8080 y Apache JMeter configurado.",
+      "steps": [
+        "Simular usuarios concurrentes consultando la aplicación balanceada en Nginx durante un intervalo sostenido."
+      ],
+      "expected_result": "Tiempo de respuesta percentil 95 (P95) < 500 ms y disponibilidad del servicio >= 99.9%."
+    },
+    {
+      "id": "CP-SIS-07",
+      "level": "Sistema",
+      "approach": ["Caja Negra"],
+      "technique_iso29119": "Prueba de Seguridad (Escaneo Pasivo)",
+      "traceability": ["RNF-04", "[DEF-NAV-01]"],
+      "iso25010_attribute": "Seguridad",
+      "title": "Escaneo pasivo de vulnerabilidades web y cabeceras HTTP",
+      "preconditions": "Contenedores activos en http://localhost:8080 y OWASP ZAP disponible.",
+      "steps": [
+        "Ejecutar spider y escaneo pasivo sobre las rutas expuestas por Nginx/React."
+      ],
+      "expected_result": "Ausencia de alertas críticas de exposición de información sensible y verificación de cabeceras básicas de seguridad."
+    }
+  ]
+}
