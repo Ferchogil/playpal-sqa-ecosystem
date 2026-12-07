@@ -1,25 +1,25 @@
 # Evidencia Técnica — Tarea 1: Entorno Docker Escalable y Pipeline CI/CD (PlayPal)
 
-- **Fecha de ejecución:** 2026-12-06T18:53:28.810Z
+- **Fecha de ejecución:** 2026-12-07T02:33:56.082Z
 - **Punto de entrada balanceado:** `http://localhost:8080` (`playpal-nginx-lb`)
 
 ## 1. Escalabilidad Horizontal (Docker Compose + Nginx Dynamic DNS)
 
 | Escenario | Peticiones | Réplicas distintas | Disponibilidad | Latencia prom. (ms) | P95 (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Clúster base (3 réplicas) | 30 | 3 | 100% | 4.9 | 6.61 |
-| Escalado en caliente (5 réplicas) | 50 | 5 | 100% | 4.26 | 6.61 |
-| Failover (caída de `5b137c1a54b2`) | 20 | 4 | 100% | 3.89 | 5.36 |
-| Restauración (3 réplicas) | 15 | 3 | 100% | 4.13 | 5.45 |
+| Clúster base (3 réplicas) | 30 | 5 | 100% | 7.77 | 14.65 |
+| Escalado en caliente (5 réplicas) | 50 | 5 | 100% | 4.76 | 6.93 |
+| Failover (caída de `5b137c1a54b2`) | 20 | 4 | 100% | 4.08 | 5.94 |
+| Restauración (3 réplicas) | 15 | 3 | 100% | 5.44 | 11.54 |
 
 ### Distribución de carga verificada (5 réplicas)
 ```json
 {
-  "bae788eab482": 10,
-  "a7bc9f88f3af": 10,
   "5b137c1a54b2": 10,
-  "bbb79481915e": 10,
-  "1c6bd1ed7621": 10
+  "677cde52270c": 10,
+  "f50de4b6f199": 10,
+  "bae788eab482": 10,
+  "a7bc9f88f3af": 10
 }
 ```
 
